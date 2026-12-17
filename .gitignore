@@ -1,0 +1,5 @@
+.env
+state/
+__pycache__/
+create_project.py
+update_file.py

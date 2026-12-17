@@ -1,0 +1,25 @@
+services:
+  aules-sync:
+    image: python:3.12-alpine
+    container_name: aules-opentodo-sync
+    restart: unless-stopped
+    command: ["python3", "/app/sync.py"]
+    env_file: .env
+    environment:
+      SYNC_INTERVAL_SECONDS: "21600"
+    volumes:
+      - ./sync.py:/app/sync.py:ro
+      - ./state:/state
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import os,urllib.request; urllib.request.urlopen(os.environ['OPENTODO_URL'], timeout=5)"]
+      interval: 5m
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - opentodo_net
+
+networks:
+  opentodo_net:
+    external: true
+    name: "${DOCKER_NETWORK:?define DOCKER_NETWORK en .env}"
