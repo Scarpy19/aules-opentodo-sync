@@ -7,6 +7,7 @@ services:
     env_file: .env
     environment:
       SYNC_INTERVAL_SECONDS: "21600"
+      TZ: "Europe/Madrid"
     volumes:
       - ./sync.py:/app/sync.py:ro
       - ./state:/state

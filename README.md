@@ -18,6 +18,22 @@ Sincroniza las entregas de **Aules** (Moodle, FP GVA) con una instancia
   `/buscar <texto>`, `/estado`, `/ayuda`.
 - Frecuencia: cada hora L-V 8:00-21:00, cada 6 h el resto.
 
+## Token de Moodle
+
+Aules no muestra las claves de seguridad en Preferencias, así que el token
+del servicio web móvil se pide con usuario y contraseña:
+
+```bash
+read -p "Usuario Aules: " U; read -s -p "Contraseña: " P; echo
+curl -s -X POST https://aules.edu.gva.es/fp/login/token.php \
+  --data-urlencode "username=$U" --data-urlencode "password=$P" \
+  -d "service=moodle_mobile_app"
+# -> {"token":"...","privatetoken":"..."}
+```
+
+Copia el valor de `token` a `MOODLE_TOKEN` en tu `.env`. No lo compartas:
+equivale a tu sesión de Aules.
+
 ## Uso
 
 1. Copia `.env.example` a `.env` y rellena los valores.
