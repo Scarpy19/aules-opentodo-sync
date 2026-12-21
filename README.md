@@ -16,8 +16,9 @@ Sincroniza las entregas de **Aules** (Moodle, FP GVA) con una instancia
 - Respeta lo que es tuyo: la descripción (tus notas), la fecha planificada
   (`due`), tus adjuntos y las tareas que borres (no se recrean). Si Aules
   cambia la descripción, llega como comentario.
-- Nunca borra: si una entrega futura desaparece de Aules, la tarea recibe un
-  comentario y un aviso. Si desaparecen muchas a la vez (fallo de Aules), no
+- Nunca borra: si una entrega futura desaparece de Aules, la tarea recibe la
+  etiqueta «Retirado» (`GONE_LABEL`), un comentario y un aviso; si vuelve, se
+  le quita. Si desaparecen muchas a la vez (fallo de Aules), no
   marca nada y avisa una vez.
 - Exámenes con evento de apertura y cierre: solo se crea el de apertura.
 - Aviso por Telegram solo si hay cambios; aviso si falla la sync, cuando se

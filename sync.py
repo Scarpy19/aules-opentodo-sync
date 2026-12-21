@@ -23,6 +23,7 @@ INTERVAL = int(os.environ.get("SYNC_INTERVAL_SECONDS", "21600"))
 STATE_DIR = os.environ.get("STATE_DIR", "/state")
 LOOKBACK_DAYS = 30          # eventos con fecha más antigua se ignoran
 LINK_NAME = "Aules"         # nombre del adjunto-enlace que gestiona el bot
+GONE_LABEL = os.environ.get("GONE_LABEL", "Retirado")  # etiqueta de lo que Aules quita
 UA = "aules-opentodo-sync/2.0"
 DRY_RUN = "--dry-run" in sys.argv
 UNGRADED = ("sin calificar", "sense qualificar", "not graded")
@@ -390,8 +391,17 @@ def label_id(c, subject):
         ln = norm(l.get("name", ""))
         if ln and (ln in n or n in ln):
             return l["id"]
-    if not name:
-        return None
+    return create_label(c, name) if name else None
+
+
+def exact_label(c, name, create=True):
+    """Label con ese nombre exacto (sin parecidos); la crea si falta y create=True."""
+    lid = next((l["id"] for l in c.labels if norm(l.get("name", "")) == norm(name)), None)
+    return lid or (create_label(c, name) if create else None)
+
+
+def create_label(c, name):
+    n = norm(name)
     lid = ot("POST", "/api/v1/labels", {"name": name},
              idem="aules-label-" + re.sub(r"[^A-Za-z0-9._:-]", "-", n)).get("id")
     if lid:
@@ -484,6 +494,14 @@ def sync_event(c, ev, due, m_ev):
                 log("comentario completada:", ex)
             c.changes.append(f"✅ Entregada en Aules: {title}")
 
+    if st["gone"].pop(uid, None):
+        rid = exact_label(c, GONE_LABEL, create=False)
+        if rid in (cur.get("labels") or []):
+            cur["labels"] = [l for l in cur["labels"] if l != rid]
+            ot("PATCH", f"/api/v1/tasks/{tid}", {"labels": cur["labels"]})
+        comment(tid, "↩️ Vuelve a aparecer en el calendario de Aules.")
+        c.changes.append(f"↩️ Vuelve a Aules: {title}")
+
     # Campos del bot: título, deadline, origen, proyecto y label. Descripción y "due" son tuyos.
     if not completed:
         patch = {}
@@ -520,10 +538,6 @@ def sync_event(c, ev, due, m_ev):
         st["desc"][uid] = h
         c.changes.append(f"📝 Descripción cambiada en Aules: {title}")
 
-    if st["gone"].pop(uid, None):
-        comment(tid, "↩️ Vuelve a aparecer en el calendario de Aules.")
-        c.changes.append(f"↩️ Vuelve a Aules: {title}")
-
     grade = m_ev.get("grade")
     if grade and st["grade"].get(uid) != grade:
         comment(tid, f"🎓 Nota en Aules: {grade}", idem=idem_key("grade", uid, grade))
@@ -553,9 +567,12 @@ def mark_gone(c, seen):
                              "no las marco por si es un fallo de Aules.")
         return
     remove_file("mass_gone")
+    rid = exact_label(c, GONE_LABEL) if gone else None
     for uid, t in gone:
-        comment(t["id"], "⚠️ Esta entrega ya no aparece en el calendario de Aules "
-                         "(retirada o cambiada). No la borro: revísala y bórrala tú si sobra.")
+        if rid and rid not in (t.get("labels") or []):
+            ot("PATCH", f"/api/v1/tasks/{t['id']}", {"labels": list(t.get("labels") or []) + [rid]})
+        comment(t["id"], f"⚠️ Esta entrega ya no aparece en el calendario de Aules "
+                         f"(retirada o cambiada). Le pongo la etiqueta «{GONE_LABEL}»; no la borro.")
         st["gone"][uid] = int(time.time())
         c.changes.append(f"👻 Ya no está en Aules: {t.get('title')} ({fmt_when(t.get('deadline'))})")
 

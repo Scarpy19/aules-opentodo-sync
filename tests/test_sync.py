@@ -110,9 +110,14 @@ class SyncTest(unittest.TestCase):
         ch = self.run_sync()
         self.assertEqual(len(self.ot.tasks), 4)
         self.assertEqual(sum("Ya no está" in c for c in ch), 1)  # A sí, Old (vencida) no
+        rid = next(l["id"] for l in self.ot.labels if l["name"] == "Retirado")
+        self.assertIn(rid, self.task("A")["labels"])
+        self.assertNotIn(rid, self.task("Old")["labels"])
         self.assertEqual(self.run_sync(), [])  # no repite
         self.ical = cal(ev(1, "A", self.d), ev(2, "B", self.d), ev(3, "C", self.d))
         self.assertTrue(any("Vuelve" in c for c in self.run_sync()))
+        self.assertNotIn(rid, self.task("A")["labels"])
+        self.assertIn(self.ot.labels[0]["id"], self.task("A")["labels"])  # conserva la de asignatura
 
     def test_mass_disappearance_not_marked(self):
         self.ical = cal(*(ev(i, f"T{i}", self.d) for i in range(5)))
