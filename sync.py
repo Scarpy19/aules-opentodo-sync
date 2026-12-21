@@ -151,8 +151,8 @@ def load_state():
                 if k.startswith(prefix):
                     st[key][k[len(prefix):]] = v
                     break
-            else:
-                if isinstance(v, str):
+            else:  # ignora prefijos antiguos (link:, link2:…)
+                if isinstance(v, str) and not re.match(r"^[a-z]+\d*:", k):
                     st["tasks"][k] = v
     for k in STATE_KEYS:
         st.setdefault(k, {})

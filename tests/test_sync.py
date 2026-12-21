@@ -163,13 +163,17 @@ class SyncTest(unittest.TestCase):
                                 "description": "Enunciat", "completed_at": None,
                                 "origin": {"url": "https://a/1", "title": "Aules"}, "labels": []}
         with open(os.path.join(STATE, "state.json"), "w") as f:
-            json.dump({"1@aules": "old", "done:1@aules": False, "link5:1@aules": "https://a/1"}, f)
+            json.dump({"1@aules": "old", "done:1@aules": False, "link5:1@aules": "https://a/1",
+                       "link2:1@aules": "https://a/1", "grade:1@aules": "10,00 / 10,00"}, f)
         self.moodle = {"1": {"url": "https://a/1", "done": False, "grade": None}}
         self.run_sync()
         self.assertEqual(list(self.ot.tasks), ["old"])
-        st = json.load(open(os.path.join(STATE, "state.json")))
+        with open(os.path.join(STATE, "state.json")) as f:
+            st = json.load(f)
         self.assertEqual(st["version"], 2)
         self.assertEqual(st["tasks"], {"1@aules": "old"})
+        self.assertEqual(st["grade"], {"1@aules": "10,00 / 10,00"})
+        self.assertEqual(self.ot.comments, [])  # migrar no comenta nada
 
     def test_bad_ical_raises(self):
         orig = sync.request
