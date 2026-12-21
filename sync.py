@@ -743,6 +743,22 @@ def next_sleep(now=None):
     return max(60, min(INTERVAL, (nxt - now).total_seconds()))
 
 
+def sleep_or_reload(seconds):
+    """Duerme, pero si GitOps trae un sync.py nuevo se reinicia con él (en ≤1 min)."""
+    def mtime():
+        try:
+            return os.path.getmtime(__file__)
+        except OSError:
+            return None
+    start, end = mtime(), time.time() + seconds
+    while time.time() < end:
+        time.sleep(max(0, min(60, end - time.time())))
+        now = mtime()
+        if now and now != start:
+            log("sync.py ha cambiado: reinicio con la versión nueva")
+            os.execv(sys.executable, [sys.executable] + sys.argv)
+
+
 def notify_error(e):
     log("ERROR", repr(e))
     tg_send(f"⚠️ Sync Aules → OpenTodo ha fallado:\n{e}"[:1000])
@@ -778,7 +794,7 @@ def main():
             else:
                 log("ERROR (sigue fallando)", repr(e))
             failing = True
-        time.sleep(next_sleep())
+        sleep_or_reload(next_sleep())
 
 
 if __name__ == "__main__":

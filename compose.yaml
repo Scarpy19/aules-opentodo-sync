@@ -10,7 +10,8 @@ services:
       TZ: "Europe/Madrid"
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
-      - ./sync.py:/app/sync.py:ro
+      # carpeta, no fichero: así el contenedor ve las versiones nuevas que trae GitOps
+      - .:/app:ro
       - ./state:/state
     read_only: true
     cap_drop: [ALL]
