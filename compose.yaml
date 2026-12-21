@@ -8,15 +8,25 @@ services:
     environment:
       SYNC_INTERVAL_SECONDS: "21600"
       TZ: "Europe/Madrid"
+      PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - ./sync.py:/app/sync.py:ro
       - ./state:/state
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]  # escribir en ./state aunque sea de otro usuario del host
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 96m
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
     healthcheck:
-      test: ["CMD", "python3", "-c", "import os,urllib.request; urllib.request.urlopen(os.environ['OPENTODO_URL'], timeout=5)"]
+      # sano si el bucle de sync ha latido en el último intervalo (+1 h de margen)
+      test: ["CMD", "python3", "-c", "import os,sys,time; sys.exit(time.time()-os.path.getmtime('/state/heartbeat') > int(os.environ.get('SYNC_INTERVAL_SECONDS','21600'))+3600)"]
       interval: 5m
       timeout: 10s
-      retries: 3
-      start_period: 30s
+      retries: 2
+      start_period: 2m
     networks:
       - opentodo_net
 
